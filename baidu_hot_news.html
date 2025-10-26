@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百度热榜 - 实时热点资讯</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+            padding-bottom: 50px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        h1 svg {
+            width: 36px;
+            height: 36px;
+            fill: #e74c3c;
+        }
+        
+        .header-meta {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .hot-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 6px 14px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        
+        .filter-btn.active {
+            background: #2c3e50;
+            color: white;
+            border-color: #2c3e50;
+        }
+        
+        .filter-btn:hover:not(.active) {
+            border-color: #2c3e50;
+            color: #2c3e50;
+        }
+        
+        .hot-list {
+            list-style: none;
+        }
+        
+        .hot-item {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hot-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .hot-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: #ddd;
+        }
+        
+        .hot-item.top-1::before { background: #e74c3c; }
+        .hot-item.top-2::before { background: #e67e22; }
+        .hot-item.top-3::before { background: #f39c12; }
+        
+        .item-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+        
+        .rank {
+            font-size: 1.8rem;
+            font-weight: bold;
+            min-width: 30px;
+            text-align: center;
+            line-height: 1;
+            padding-top: 3px;
+        }
+        
+        .rank.top-1 { color: #e74c3c; }
+        .rank.top-2 { color: #e67e22; }
+        .rank.top-3 { color: #f39c12; }
+        
+        .title-wrap {
+            flex: 1;
+        }
+        
+        .news-title {
+            font-size: 1.25rem;
+            margin-bottom: 8px;
+            transition: color 0.2s;
+        }
+        
+        .news-title a {
+            text-decoration: none;
+            color: #2c3e50;
+        }
+        
+        .news-title a:hover {
+            color: #3498db;
+        }
+        
+        .item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .tag {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: #3b82f6;
+            font-weight: 500;
+        }
+        
+        .source {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .source::before {
+            content: '•';
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        
+        .hot-value {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #e74c3c;
+            font-weight: 500;
+        }
+        
+        .hot-value::before {
+            content: '🔥';
+        }
+        
+        .description {
+            color: #555;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-top: 8px;
+            padding-left: 45px; /* 与标题对齐 */
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            color: #999;
+            font-size: 0.9rem;
+            padding: 20px 0;
+            border-top: 1px solid #eee;
+        }
+        
+        .loading, .error {
+            text-align: center;
+            padding: 80px 20px;
+            color: #666;
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .error {
+            color: #e74c3c;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .hot-item {
+                padding: 15px;
+            }
+            
+            .news-title {
+                font-size: 1.1rem;
+            }
+            
+            .description {
+                padding-left: 0;
+                margin-top: 10px;
+                font-size: 0.9rem;
+            }
+            
+            .item-header {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .rank {
+                align-self: flex-start;
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                </svg>
+                百度热榜前十
+            </h1>
+            <div class="header-meta">
+                <span id="updateTime">加载中...</span>
+                <span>数据每10分钟更新一次</span>
+            </div>
+        </header>
+        
+        <div class="hot-filters">
+            <button class="filter-btn active" data-filter="all">全部热点</button>
+            <button class="filter-btn" data-filter="社会">社会</button>
+            <button class="filter-btn" data-filter="娱乐">娱乐</button>
+            <button class="filter-btn" data-filter="科技">科技</button>
+            <button class="filter-btn" data-filter="财经">财经</button>
+        </div>
+        
+        <div id="content">
+            <div class="loading">
+                <div>正在加载热榜数据...</div>
+                <div style="margin-top: 15px; font-size: 0.9rem;">请稍候，数据加载中</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2023 百度热榜展示工具 | 数据来源：百度热榜</p>
+            <p style="margin-top: 5px; font-size: 0.8rem;">仅供学习参考，请勿用于商业用途</p>
+        </div>
+    </div>
+
+    <script>
+        // 格式化时间
+        function formatTime() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit', 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            };
+            return now.toLocaleString('zh-CN', options).replace(',', ' ');
+        }
+        
+        // 更新时间显示
+        document.getElementById('updateTime').textContent = `最后更新：${formatTime()}`;
+        
+        // 存储所有热榜数据
+        let allHotData = [];
+        
+        // 加载数据
+        fetch('baidu_hot_list.json')
+            .then(response => {
+                if (!response.ok) throw new Error('数据加载失败');
+                return response.json();
+            })
+            .then(data => {
+                allHotData = data;
+                renderHotList(data);
+                initFilters();
+            })
+            .catch(error => {
+                console.error('错误:', error);
+                document.getElementById('content').innerHTML = `
+                    <div class="error">
+                        <div>获取热榜数据失败</div>
+                        <div style="margin-top: 10px;">请检查爬虫是否正常运行或网络连接</div>
+                    </div>
+                `;
+            });
+        
+        // 渲染热榜列表
+        function renderHotList(data) {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = '';
+            
+            const list = document.createElement('ul');
+            list.className = 'hot-list';
+            
+            if (data.length === 0) {
+                list.innerHTML = '<li class="error">没有找到匹配的热点内容</li>';
+                contentDiv.appendChild(list);
+                return;
+            }
+            
+            data.forEach(item => {
+                const listItem = document.createElement('li');
+                listItem.className = `hot-item top-${item.rank}`;
+                listItem.setAttribute('data-tag', item.tag);
+                
+                listItem.innerHTML = `
+                    <div class="item-header">
+                        <span class="rank top-${item.rank}">${item.rank}</span>
+                        <div class="title-wrap">
+                            <div class="news-title">
+                                <a href="${item.link}" target="_blank">${item.title}</a>
+                            </div>
+                            <div class="item-meta">
+                                <span class="tag">${item.tag}</span>
+                                <span class="source">${item.source}</span>
+                                <span class="hot-value">${item.hot_value}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="description">${item.description}</div>
+                `;
+                
+                list.appendChild(listItem);
+            });
+            
+            contentDiv.appendChild(list);
+        }
+        
+        // 初始化筛选功能
+        function initFilters() {
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // 更新按钮状态
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    // 筛选数据
+                    const filter = btn.getAttribute('data-filter');
+                    let filteredData = allHotData;
+                    
+                    if (filter !== 'all') {
+                        filteredData = allHotData.filter(item => 
+                            item.tag.includes(filter)
+                        );
+                    }
+                    
+                    // 重新渲染
+                    renderHotList(filteredData);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
